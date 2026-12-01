@@ -1,11 +1,11 @@
-NEXT PULSE GAMES — FREE WEBSITE
+NEXT PULSE GAMES: FREE WEBSITE
 ================================
 
 Folder:
 C:\Users\grzel\Desktop\NextPulseGames_Website_FREE
 
 Hosting recommendation:
-GitHub Pages — 0 PLN / month
+GitHub Pages: 0 PLN / month
 
 Custom domain:
 Use the domain bought at Spaceship (for example nextpulsegames.com).
