@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = 'https://nextpulsegames.com'
+GUIDES = ('pl/poradniki/index.html', 'pl/poradniki/lapanie-jajek/index.html', 'pl/poradniki/minigry/index.html', 'pl/poradniki/ranking-swiatowy/index.html')
 
 class Document(HTMLParser):
     def __init__(self, filename):
@@ -34,7 +35,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(alternates['x-default'],alternates['en'])
             self.assertFalse(doc.attrs('meta',**{'http-equiv':'refresh'}))
     def test_complete_initial_html(self):
-        for file, title, heading in [('index.html','NextPulse Games | Wolf And Eggs 3D, free and ad-free','Wolf And Eggs 3D is built for simple, honest fun'),('pl/index.html','NextPulse Games | Wolf And Eggs 3D, darmowa gra bez reklam','Wolf And Eggs 3D powstaje dla czystej, uczciwej zabawy')]:
+        for file, title, heading in [('index.html','Wolf And Eggs 3D: a free, ad-free arcade game','Wolf And Eggs 3D: a free family arcade game with no ads'),('pl/index.html','Wilk i Jajka 3D: darmowa gra zręcznościowa bez reklam','Wilk i Jajka 3D: darmowa gra zręcznościowa na telefon, bez reklam')]:
             doc = Document(file)
             self.assertIn(title,doc.text)
             self.assertIn(heading,doc.text)
@@ -44,7 +45,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(len(doc.attrs('dialog',id='screenshotLightbox')),1)
             self.assertFalse('08_hero' in (ROOT/file).read_text(encoding='utf-8'))
     def test_local_links_and_assets(self):
-        for file in ['index.html','pl/index.html','privacy.html','pl/privacy.html','404.html']:
+        for file in ['index.html','pl/index.html','privacy.html','pl/privacy.html','404.html','bluetooth/index.html','pl/bluetooth/index.html',*GUIDES]:
             doc = Document(file)
             for tag, attrs in doc.tags:
                 for key in ['href','src']:
@@ -56,6 +57,32 @@ class SiteTests(unittest.TestCase):
                     target = ROOT / parsed.path.lstrip('/')
                     if parsed.path.endswith('/'): target /= 'index.html'
                     self.assertTrue(target.is_file(), (file,value))
+    def test_guide_metadata_and_links(self):
+        titles = set()
+        for file in GUIDES:
+            doc = Document(file)
+            title = doc.attrs('meta', property='og:title')[0]['content']
+            self.assertNotIn(title, titles)
+            titles.add(title)
+            self.assertIn(title, doc.text)
+            self.assertEqual(len(doc.attrs('h1')), 1)
+            self.assertEqual(doc.attrs('html')[0]['lang'], 'pl')
+            self.assertEqual(doc.attrs('link', rel='canonical'), [{'rel': 'canonical', 'href': DOMAIN + '/' + file.removesuffix('index.html')}])
+            self.assertFalse(doc.attrs('link', rel='alternate'))
+            self.assertTrue(doc.attrs('meta', name='description')[0]['content'])
+            for img in doc.attrs('img'):
+                self.assertIn('alt', img)
+                for entry in img.get('srcset', '').split(','):
+                    if entry.strip():
+                        self.assertTrue((ROOT / entry.strip().split()[0].lstrip('/')).is_file())
+            self.assertTrue(doc.attrs('a', href='https://play.google.com/store/apps/details?id=com.nextpulsegames.wolfandeggs3d'))
+        self.assertTrue(Document('pl/index.html').attrs('a', href='/pl/poradniki/'))
+        hub = Document(GUIDES[0])
+        self.assertTrue(hub.attrs('a', href='/pl/bluetooth/'))
+        for file in GUIDES[1:]:
+            path = '/' + file.removesuffix('index.html')
+            self.assertTrue(hub.attrs('a', href=path))
+            self.assertTrue(Document(file).attrs('a', href='/pl/poradniki/'))
     def test_social_metadata_and_structured_data(self):
         for file in ['index.html','pl/index.html']:
             source = (ROOT/file).read_text(encoding='utf-8')
@@ -79,7 +106,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn('noindex',doc.attrs('meta',name='robots')[0]['content'])
         self.assertFalse(doc.attrs('link',rel='canonical'))
         urls = {n.text for n in ET.parse(ROOT/'sitemap.xml').iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
-        self.assertEqual(urls,{DOMAIN+'/',DOMAIN+'/pl/',DOMAIN+'/privacy.html',DOMAIN+'/pl/privacy.html'})
+        self.assertEqual(urls, {DOMAIN + p for p in ('/', '/privacy.html', '/pl/', '/pl/privacy.html', '/pl/bluetooth/', '/bluetooth/', '/pl/poradniki/', '/pl/poradniki/lapanie-jajek/', '/pl/poradniki/minigry/', '/pl/poradniki/ranking-swiatowy/')})
         self.assertIn('Sitemap: '+DOMAIN+'/sitemap.xml',(ROOT/'robots.txt').read_text())
         self.assertEqual((ROOT/'CNAME').read_text().strip(),'nextpulsegames.com')
     def test_capture_provenance(self):
