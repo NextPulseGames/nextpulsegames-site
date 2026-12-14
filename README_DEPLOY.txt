@@ -37,6 +37,12 @@ GOOGLE PLAY
 -----------
 https://play.google.com/store/apps/details?id=com.nextpulsegames.wolfandeggs3d
 
+APP STORE (iPhone and iPad, also in the EU)
+-------------------------------------------
+https://apps.apple.com/pl/app/wolf-and-eggs-3d/id6837368744  (Polish pages)
+https://apps.apple.com/us/app/wolf-and-eggs-3d/id6837368744  (English pages; a small script switches the country to the visitor's region)
+The country-less link https://apps.apple.com/app/id6837368744 lands on /us/ in a desktop browser; it is used only in the QR code, which is meant for iPhones (the App Store app opens the visitor's own store).
+
 DEPLOY TO GITHUB PAGES
 ----------------------
 1. Create a public GitHub repository, e.g. nextpulsegames-site
