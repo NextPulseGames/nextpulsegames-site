@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = 'https://nextpulsegames.com'
 GUIDES = ('pl/poradniki/index.html', 'pl/poradniki/lapanie-jajek/index.html', 'pl/poradniki/minigry/index.html', 'pl/poradniki/ranking-swiatowy/index.html')
 
+EN_GUIDES = ('guides/index.html', 'guides/catching-eggs/index.html', 'guides/mini-games/index.html', 'guides/world-leaderboard/index.html')
+PAIRS = (('index.html', 'pl/index.html'), ('privacy.html', 'pl/privacy.html'), ('bluetooth/index.html', 'pl/bluetooth/index.html'), *zip(EN_GUIDES, GUIDES))
+
+
 class Document(HTMLParser):
     def __init__(self, filename):
         super().__init__()
@@ -25,15 +29,21 @@ class Document(HTMLParser):
 
 class SiteTests(unittest.TestCase):
     def test_languages_and_canonicals(self):
-        for file, lang, url in [('index.html','en',DOMAIN+'/'),('pl/index.html','pl',DOMAIN+'/pl/'),('privacy.html','en',DOMAIN+'/privacy.html'),('pl/privacy.html','pl',DOMAIN+'/pl/privacy.html')]:
-            doc = Document(file)
-            self.assertEqual(doc.attrs('html')[0]['lang'],lang)
-            self.assertEqual(doc.attrs('link',rel='canonical')[0]['href'],url)
-            alternates = {a['hreflang']:a['href'] for a in doc.attrs('link',rel='alternate')}
-            self.assertEqual(set(alternates),{'en','pl','x-default'})
-            self.assertEqual(alternates[lang],url)
-            self.assertEqual(alternates['x-default'],alternates['en'])
-            self.assertFalse(doc.attrs('meta',**{'http-equiv':'refresh'}))
+        for pair in PAIRS:
+            for lang, file in zip(('en', 'pl'), pair):
+                url = DOMAIN + '/' + file.removesuffix('index.html')
+                doc = Document(file)
+                self.assertEqual(doc.attrs('html')[0]['lang'],lang)
+                self.assertEqual(doc.attrs('link',rel='canonical')[0]['href'],url)
+                alternates = {a['hreflang']:a['href'] for a in doc.attrs('link',rel='alternate')}
+                self.assertEqual(set(alternates),{'en','pl','x-default'})
+                self.assertEqual(alternates[lang],url)
+                for code, target in zip(('en', 'pl'), pair):
+                    self.assertEqual(alternates[code], DOMAIN + '/' + target.removesuffix('index.html'))
+                other = 'en' if lang == 'pl' else 'pl'
+                self.assertEqual(doc.attrs('a', id='lang')[0]['href'], alternates[other].removeprefix(DOMAIN))
+                self.assertEqual(alternates['x-default'],alternates['en'])
+                self.assertFalse(doc.attrs('meta',**{'http-equiv':'refresh'}))
     def test_complete_initial_html(self):
         for file, title, heading in [('index.html','Wolf And Eggs 3D: a free, ad-free arcade game','Wolf And Eggs 3D: a free family arcade game with no ads'),('pl/index.html','Wilk i Jajka 3D: darmowa gra zręcznościowa bez reklam','Wilk i Jajka 3D: darmowa gra zręcznościowa na telefon, bez reklam')]:
             doc = Document(file)
@@ -45,7 +55,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(len(doc.attrs('dialog',id='screenshotLightbox')),1)
             self.assertFalse('08_hero' in (ROOT/file).read_text(encoding='utf-8'))
     def test_local_links_and_assets(self):
-        for file in ['index.html','pl/index.html','privacy.html','pl/privacy.html','404.html','bluetooth/index.html','pl/bluetooth/index.html',*GUIDES]:
+        for file in ['index.html','pl/index.html','privacy.html','pl/privacy.html','404.html','bluetooth/index.html','pl/bluetooth/index.html',*GUIDES,*EN_GUIDES]:
             doc = Document(file)
             for tag, attrs in doc.tags:
                 for key in ['href','src']:
@@ -59,16 +69,16 @@ class SiteTests(unittest.TestCase):
                     self.assertTrue(target.is_file(), (file,value))
     def test_guide_metadata_and_links(self):
         titles = set()
-        for file in GUIDES:
+        for file in GUIDES + EN_GUIDES:
             doc = Document(file)
             title = doc.attrs('meta', property='og:title')[0]['content']
             self.assertNotIn(title, titles)
             titles.add(title)
             self.assertIn(title, doc.text)
             self.assertEqual(len(doc.attrs('h1')), 1)
-            self.assertEqual(doc.attrs('html')[0]['lang'], 'pl')
+            self.assertEqual(doc.attrs('html')[0]['lang'], 'pl' if file in GUIDES else 'en')
             self.assertEqual(doc.attrs('link', rel='canonical'), [{'rel': 'canonical', 'href': DOMAIN + '/' + file.removesuffix('index.html')}])
-            self.assertFalse(doc.attrs('link', rel='alternate'))
+            self.assertEqual(len(doc.attrs('link', rel='alternate')), 3)
             self.assertTrue(doc.attrs('meta', name='description')[0]['content'])
             for img in doc.attrs('img'):
                 self.assertIn('alt', img)
@@ -83,6 +93,39 @@ class SiteTests(unittest.TestCase):
             path = '/' + file.removesuffix('index.html')
             self.assertTrue(hub.attrs('a', href=path))
             self.assertTrue(Document(file).attrs('a', href='/pl/poradniki/'))
+        self.assertTrue(Document('index.html').attrs('a', href='/guides/'))
+        en_hub = Document(EN_GUIDES[0])
+        self.assertTrue(en_hub.attrs('a', href='/bluetooth/'))
+        for file in EN_GUIDES[1:]:
+            self.assertTrue(en_hub.attrs('a', href='/' + file.removesuffix('index.html')))
+            self.assertTrue(Document(file).attrs('a', href='/guides/'))
+
+    def test_shared_design_and_internal_anchors(self):
+        files = [file for pair in PAIRS for file in pair] + ['404.html']
+        documents = {'/' + f.removesuffix('index.html'): Document(f) for f in files}
+        ids = {}
+        for page, doc in documents.items():
+            present = [attrs['id'] for _, attrs in doc.tags if 'id' in attrs]
+            ids[page] = set(present)
+            self.assertEqual(len(present), len(ids[page]), page)
+            self.assertTrue({'top', 'main', 'mount', 'lang', 'links', 'menu', 'social'} <= ids[page], page)
+            styles = {urlsplit(a['href']).path for a in doc.attrs('link', rel='stylesheet')}
+            self.assertIn('/home.css', styles)
+            if page not in ('/', '/pl/'):
+                self.assertIn('/styles.css', styles)
+            self.assertEqual(len(doc.attrs('h1')), 1)
+            for img in doc.attrs('img'):
+                self.assertTrue({'width', 'height', 'alt'} <= img.keys(), (page, img))
+        for page, doc in documents.items():
+            for a in doc.attrs('a'):
+                href = urlsplit(a.get('href', ''))
+                if not href.scheme and not href.netloc and href.fragment:
+                    self.assertIn(href.fragment, ids[href.path or page], (page, href))
+            if page.endswith('/privacy.html'):
+                self.assertTrue(doc.attrs('a', href='https://sites.google.com/view/wolf-and-eggs-3d-privacy/'))
+                self.assertTrue(doc.attrs('a', href='mailto:nextpulsegames@gmail.com'))
+                self.assertTrue({'contact', 'hosting', 'external-links', 'game-privacy'} <= ids[page])
+
     def test_social_metadata_and_structured_data(self):
         for file in ['index.html','pl/index.html']:
             source = (ROOT/file).read_text(encoding='utf-8')
@@ -106,7 +149,7 @@ class SiteTests(unittest.TestCase):
         self.assertIn('noindex',doc.attrs('meta',name='robots')[0]['content'])
         self.assertFalse(doc.attrs('link',rel='canonical'))
         urls = {n.text for n in ET.parse(ROOT/'sitemap.xml').iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
-        self.assertEqual(urls, {DOMAIN + p for p in ('/', '/privacy.html', '/pl/', '/pl/privacy.html', '/pl/bluetooth/', '/bluetooth/', '/pl/poradniki/', '/pl/poradniki/lapanie-jajek/', '/pl/poradniki/minigry/', '/pl/poradniki/ranking-swiatowy/')})
+        self.assertEqual(urls, {DOMAIN + '/' + f.removesuffix('index.html') for pair in PAIRS for f in pair})
         self.assertIn('Sitemap: '+DOMAIN+'/sitemap.xml',(ROOT/'robots.txt').read_text())
         self.assertEqual((ROOT/'CNAME').read_text().strip(),'nextpulsegames.com')
     def test_capture_provenance(self):

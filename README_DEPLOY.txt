@@ -15,9 +15,12 @@ FILES
 -----
 index.html       complete English website
 pl/index.html    complete Polish website
-home.css         responsive English and Polish homepages
-styles.css       subpages and error page
+home.css         shared fonts, navigation, footers, dialogs and homepage layout
+styles.css       additional layouts for articles, guides, privacy and 404
 app.js           mobile navigation, gallery, QR codes and section links
+guides/          English guide index and articles
+pl/poradniki/    Polish guide index and articles
+bluetooth/       Bluetooth instructions (Polish version in pl/bluetooth/)
 privacy.html     English website privacy page
 pl/privacy.html  Polish website privacy page
 assets/          your real promotional materials and gameplay

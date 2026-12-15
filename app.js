@@ -7,8 +7,6 @@
   const pl = document.documentElement.lang === 'pl';
   const menu = get('#menu');
   const links = get('#links');
-  const language = get('#lang');
-  const alternate = language.getAttribute('href');
   const wide = window.matchMedia('(min-width: 866px)');
 
   function setMenu(open) {
@@ -34,43 +32,48 @@
   });
   wide.addEventListener('change', () => setMenu(false));
 
-  // Switching languages keeps visitors in the section they are reading.
-  const sections = all('main section[id]');
-  const items = all('#links a');
-  let active;
-  function refresh() {
-    let id = '';
-    if (window.scrollY >= 130) {
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= window.innerHeight * 0.32) id = section.id;
-      }
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
-        // Several links may reach the same scroll position near the footer.
-        const target = document.getElementById(location.hash.slice(1));
-        const inView = target && (sections.includes(target) || target.id === 'social') &&
-          target.getBoundingClientRect().top >= get('header').offsetHeight - 4;
-        id = inView ? target.id : 'support';
-      }
-    }
-    if (id === active) return;
-    active = id;
-    for (const item of items) {
-      if (item.hash === '#' + id) item.setAttribute('aria-current', 'location');
-      else item.removeAttribute('aria-current');
-    }
-    language.href = alternate + (id ? '#' + id : '');
-  }
-  window.addEventListener('scroll', refresh, {passive: true});
-  window.addEventListener('resize', refresh);
-  window.addEventListener('hashchange', refresh);
-  window.addEventListener('load', refresh);
   root.classList.add('has-menu');
-  refresh();
+  // Article translations have dedicated URLs. The section tracking is only for the homepage.
+  if (get('.hero')) {
+    const language = get('#lang');
+    const alternate = language.getAttribute('href');
+    // Switching languages keeps visitors in the section they are reading.
+    const sections = all('main section[id]');
+    const items = all('#links a');
+    let active;
+    function refresh() {
+      let id = '';
+      if (window.scrollY >= 130) {
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top <= window.innerHeight * 0.32) id = section.id;
+        }
+        if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+          // Several links may reach the same scroll position near the footer.
+          const target = document.getElementById(location.hash.slice(1));
+          const inView = target && (sections.includes(target) || target.id === 'social') &&
+            target.getBoundingClientRect().top >= get('header').offsetHeight - 4;
+          id = inView ? target.id : 'support';
+        }
+      }
+      if (id === active) return;
+      active = id;
+      for (const item of items) {
+        if (item.hash === '#' + id) item.setAttribute('aria-current', 'location');
+        else item.removeAttribute('aria-current');
+      }
+      language.href = alternate + (id ? '#' + id : '');
+    }
+    window.addEventListener('scroll', refresh, {passive: true});
+    window.addEventListener('resize', refresh);
+    window.addEventListener('hashchange', refresh);
+    window.addEventListener('load', refresh);
+    refresh();
+  }
 
   // All thumbnails, store buttons and support links work without dialog support.
   const gallery = get('#screenshotLightbox');
   const codes = get('#codes');
-  if (typeof gallery.showModal !== 'function') return;
+  if (!codes || typeof codes.showModal !== 'function') return;
   const shots = all('[data-shot]');
   const image = get('#picture');
   const viewer = get('.picture');
@@ -83,7 +86,7 @@
     document.body.classList.add('locked');
     dialog.querySelector('.close').focus({preventScroll: true});
   }
-  for (const dialog of [gallery, codes]) {
+  for (const dialog of [gallery, codes].filter(Boolean)) {
     dialog.querySelector('.close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => {
       if (event.target === dialog) dialog.close();
@@ -93,48 +96,50 @@
       previousFocus?.focus({preventScroll: true});
     });
   }
-  function zoom(enabled) {
-    viewer.classList.toggle('zoom', enabled);
-    enlarge.setAttribute('aria-pressed', String(enabled));
-    enlarge.querySelector('span').textContent = enabled
-      ? (pl ? 'Pomniejsz' : 'Zoom out') : (pl ? 'Powiększ' : 'Zoom in');
-    if (enabled) {
-      viewer.tabIndex = 0;
-      viewer.scrollLeft = (viewer.scrollWidth - viewer.clientWidth) / 2;
-      viewer.scrollTop = (viewer.scrollHeight - viewer.clientHeight) / 2;
-    } else {
-      viewer.removeAttribute('tabindex');
-      viewer.scrollLeft = viewer.scrollTop = 0;
+  if (gallery && shots.length) {
+    function zoom(enabled) {
+      viewer.classList.toggle('zoom', enabled);
+      enlarge.setAttribute('aria-pressed', String(enabled));
+      enlarge.querySelector('span').textContent = enabled
+        ? (pl ? 'Pomniejsz' : 'Zoom out') : (pl ? 'Powiększ' : 'Zoom in');
+      if (enabled) {
+        viewer.tabIndex = 0;
+        viewer.scrollLeft = (viewer.scrollWidth - viewer.clientWidth) / 2;
+        viewer.scrollTop = (viewer.scrollHeight - viewer.clientHeight) / 2;
+      } else {
+        viewer.removeAttribute('tabindex');
+        viewer.scrollLeft = viewer.scrollTop = 0;
+      }
     }
-  }
-  function display(index) {
-    current = (index + shots.length) % shots.length;
-    const shot = shots[current];
-    image.src = shot.href;
-    image.alt = shot.querySelector('img').alt;
-    get('#caption').textContent = image.alt + ' · ' + (current + 1) + ' / ' + shots.length;
-    zoom(false);
-  }
-  shots.forEach((shot, index) => {
-    shot.addEventListener('click', event => {
-      if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button !== 0) return;
-      event.preventDefault();
-      display(index);
-      openDialog(gallery, shot);
+    function display(index) {
+      current = (index + shots.length) % shots.length;
+      const shot = shots[current];
+      image.src = shot.href;
+      image.alt = shot.querySelector('img').alt;
+      get('#caption').textContent = shots.length === 1 ? image.alt : image.alt + ' · ' + (current + 1) + ' / ' + shots.length;
+      zoom(false);
+    }
+    shots.forEach((shot, index) => {
+      shot.addEventListener('click', event => {
+        if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button !== 0) return;
+        event.preventDefault();
+        display(index);
+        openDialog(gallery, shot);
+      });
     });
-  });
-  get('.prev').addEventListener('click', () => display(current - 1));
-  get('.next').addEventListener('click', () => display(current + 1));
-  for (const target of [image, enlarge]) {
-    target.addEventListener('click', () => zoom(!viewer.classList.contains('zoom')));
-  }
-  gallery.addEventListener('keydown', event => {
-    if (event.target === viewer && viewer.classList.contains('zoom')) return;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      event.preventDefault();
-      display(current + (event.key === 'ArrowRight' ? 1 : -1));
+    get('.prev')?.addEventListener('click', () => display(current - 1));
+    get('.next')?.addEventListener('click', () => display(current + 1));
+    for (const target of [image, enlarge]) {
+      target.addEventListener('click', () => zoom(!viewer.classList.contains('zoom')));
     }
-  });
+    gallery.addEventListener('keydown', event => {
+      if (shots.length < 2 || (event.target === viewer && viewer.classList.contains('zoom'))) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        display(current + (event.key === 'ArrowRight' ? 1 : -1));
+      }
+    });
+  }
 
   // Reuse the storefront and support destinations from the page, including the regional App Store URL.
   for (const button of all('[data-qr]')) {
@@ -142,7 +147,7 @@
       const app = button.dataset.qr === 'app';
       get('#code-title').textContent = app
         ? (pl ? 'Pobierz grę' : 'Get the game') : (pl ? 'Wesprzyj grę' : 'Support the game');
-      const sources = app ? all('.hero [data-code]') : all('#support [data-code]');
+      const sources = app ? all('.download [data-code]') : all('#support [data-code]');
       const cards = sources.map(source => {
         const link = document.createElement('a');
         link.href = source.href;
