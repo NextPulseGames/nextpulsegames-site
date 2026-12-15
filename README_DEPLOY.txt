@@ -15,8 +15,9 @@ FILES
 -----
 index.html       complete English website
 pl/index.html    complete Polish website
-styles.css       visual design and responsive layout
-app.js           accessible screenshot dialog and on-demand video player
+home.css         responsive English and Polish homepages
+styles.css       subpages and error page
+app.js           mobile navigation, gallery, QR codes and section links
 privacy.html     English website privacy page
 pl/privacy.html  Polish website privacy page
 assets/          your real promotional materials and gameplay
@@ -79,7 +80,9 @@ MEDIA (12 NOVEMBER 2026)
 -----------------------
 assets/media/2026-11-12 uses the supplied final Google Play promotional set:
 8 localized panels per language, full 2560x1440 JPEGs and responsive WebP
-thumbnails. The feature graphic is used for the video preview and social cards.
+thumbnails. The feature graphic is used for social cards. The homepage artwork,
+trailer thumbnail and mode images are under assets/home/2026-12-15/.
+The trailer links open YouTube. Local font licenses are in assets/fonts/.
 The provenance manifest records source names, dimensions and SHA-256 hashes.
 EN trailer: https://www.youtube.com/watch?v=2kcBKRh4kio
 PL trailer: https://www.youtube.com/watch?v=NbiudBc2cGA

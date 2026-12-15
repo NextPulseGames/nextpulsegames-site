@@ -1,67 +1,163 @@
-// Language and media are served in the HTML, never selected from stored preferences.
 (() => {
-  document.querySelectorAll('a[data-video]').forEach(link => {
-    link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      const frame = document.createElement('iframe');
-      frame.id = 'gameTrailer';
-      frame.src = `${link.dataset.video}&autoplay=1`;
-      frame.title = link.dataset.title;
-      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-      frame.referrerPolicy = 'strict-origin-when-cross-origin';
-      frame.allowFullscreen = true;
-      link.replaceWith(frame);
-      frame.focus();
-    });
-  });
-  const dialog = document.getElementById('screenshotLightbox');
-  const shots = Array.from(document.querySelectorAll('.shots a[data-shot]'));
-  if (!dialog || !shots.length || typeof dialog.showModal !== 'function') return;
-  const image = document.getElementById('shotLightboxImage');
-  const caption = document.getElementById('shotLightboxCaption');
-  const close = document.getElementById('shotLightboxClose');
-  let index = 0;
-  let opener;
+  'use strict';
+  const root = document.getElementById('mount');
+  if (!root) return;
+  const get = selector => root.querySelector(selector);
+  const all = selector => Array.from(root.querySelectorAll(selector));
+  const pl = document.documentElement.lang === 'pl';
+  const menu = get('#menu');
+  const links = get('#links');
+  const language = get('#lang');
+  const alternate = language.getAttribute('href');
+  const wide = window.matchMedia('(min-width: 866px)');
 
-  function show(next) {
-    index = (next + shots.length) % shots.length;
-    const shot = shots[index];
-    image.src = shot.href;
-    image.alt = shot.querySelector('img').alt;
-    caption.textContent = `${image.alt} · ${index + 1} / ${shots.length}`;
-    if (!dialog.open) {
-      dialog.showModal();
-      document.body.classList.add('lightbox-open');
-      close.focus();
+  function setMenu(open) {
+    menu.setAttribute('aria-expanded', String(open));
+    links.classList.toggle('open', open);
+  }
+  menu.addEventListener('click', () => {
+    const open = !links.classList.contains('open');
+    setMenu(open);
+    if (open) links.querySelector('a').focus({preventScroll: true});
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && links.classList.contains('open')) {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  document.addEventListener('click', event => {
+    if (!menu.contains(event.target) && links.classList.contains('open')) setMenu(false);
+  });
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('header') && links.classList.contains('open')) setMenu(false);
+  });
+  wide.addEventListener('change', () => setMenu(false));
+
+  // Switching languages keeps visitors in the section they are reading.
+  const sections = all('main section[id]');
+  const items = all('#links a');
+  let active;
+  function refresh() {
+    let id = '';
+    if (window.scrollY >= 130) {
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= window.innerHeight * 0.32) id = section.id;
+      }
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) {
+        // Several links may reach the same scroll position near the footer.
+        const target = document.getElementById(location.hash.slice(1));
+        const inView = target && (sections.includes(target) || target.id === 'social') &&
+          target.getBoundingClientRect().top >= get('header').offsetHeight - 4;
+        id = inView ? target.id : 'support';
+      }
+    }
+    if (id === active) return;
+    active = id;
+    for (const item of items) {
+      if (item.hash === '#' + id) item.setAttribute('aria-current', 'location');
+      else item.removeAttribute('aria-current');
+    }
+    language.href = alternate + (id ? '#' + id : '');
+  }
+  window.addEventListener('scroll', refresh, {passive: true});
+  window.addEventListener('resize', refresh);
+  window.addEventListener('hashchange', refresh);
+  window.addEventListener('load', refresh);
+  root.classList.add('has-menu');
+  refresh();
+
+  // All thumbnails, store buttons and support links work without dialog support.
+  const gallery = get('#screenshotLightbox');
+  const codes = get('#codes');
+  if (typeof gallery.showModal !== 'function') return;
+  const shots = all('[data-shot]');
+  const image = get('#picture');
+  const viewer = get('.picture');
+  const enlarge = get('#enlarge');
+  let current = 0;
+  let previousFocus;
+  function openDialog(dialog, trigger) {
+    previousFocus = trigger;
+    dialog.showModal();
+    document.body.classList.add('locked');
+    dialog.querySelector('.close').focus({preventScroll: true});
+  }
+  for (const dialog of [gallery, codes]) {
+    dialog.querySelector('.close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      document.body.classList.remove('locked');
+      previousFocus?.focus({preventScroll: true});
+    });
+  }
+  function zoom(enabled) {
+    viewer.classList.toggle('zoom', enabled);
+    enlarge.setAttribute('aria-pressed', String(enabled));
+    enlarge.querySelector('span').textContent = enabled
+      ? (pl ? 'Pomniejsz' : 'Zoom out') : (pl ? 'Powiększ' : 'Zoom in');
+    if (enabled) {
+      viewer.tabIndex = 0;
+      viewer.scrollLeft = (viewer.scrollWidth - viewer.clientWidth) / 2;
+      viewer.scrollTop = (viewer.scrollHeight - viewer.clientHeight) / 2;
+    } else {
+      viewer.removeAttribute('tabindex');
+      viewer.scrollLeft = viewer.scrollTop = 0;
     }
   }
-
-  shots.forEach((shot, i) => shot.addEventListener('click', event => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    opener = shot;
-    show(i);
-  }));
-  close.addEventListener('click', () => dialog.close());
-  document.getElementById('shotLightboxPrev').addEventListener('click', () => show(index - 1));
-  document.getElementById('shotLightboxNext').addEventListener('click', () => show(index + 1));
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => {
-    document.body.classList.remove('lightbox-open');
-    image.removeAttribute('src');
-    opener?.focus({preventScroll: true});
-  });
-  dialog.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+  function display(index) {
+    current = (index + shots.length) % shots.length;
+    const shot = shots[current];
+    image.src = shot.href;
+    image.alt = shot.querySelector('img').alt;
+    get('#caption').textContent = image.alt + ' · ' + (current + 1) + ' / ' + shots.length;
+    zoom(false);
+  }
+  shots.forEach((shot, index) => {
+    shot.addEventListener('click', event => {
+      if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button !== 0) return;
       event.preventDefault();
-      show(index + (event.key === 'ArrowLeft' ? -1 : 1));
-    }
-    if (event.key === 'Tab') {
-      const controls = Array.from(dialog.querySelectorAll('button'));
-      const first = controls[0], last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      display(index);
+      openDialog(gallery, shot);
+    });
+  });
+  get('.prev').addEventListener('click', () => display(current - 1));
+  get('.next').addEventListener('click', () => display(current + 1));
+  for (const target of [image, enlarge]) {
+    target.addEventListener('click', () => zoom(!viewer.classList.contains('zoom')));
+  }
+  gallery.addEventListener('keydown', event => {
+    if (event.target === viewer && viewer.classList.contains('zoom')) return;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      display(current + (event.key === 'ArrowRight' ? 1 : -1));
     }
   });
+
+  // Reuse the storefront and support destinations from the page, including the regional App Store URL.
+  for (const button of all('[data-qr]')) {
+    button.addEventListener('click', () => {
+      const app = button.dataset.qr === 'app';
+      get('#code-title').textContent = app
+        ? (pl ? 'Pobierz grę' : 'Get the game') : (pl ? 'Wesprzyj grę' : 'Support the game');
+      const sources = app ? all('.hero [data-code]') : all('#support [data-code]');
+      const cards = sources.map(source => {
+        const link = document.createElement('a');
+        link.href = source.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        const img = document.createElement('img');
+        img.src = '/assets/qr/' + source.dataset.code + '.png';
+        img.width = img.height = 380;
+        img.alt = '';
+        link.append(img, source.dataset.caption);
+        return link;
+      });
+      get('#qr-grid').replaceChildren(...cards);
+      openDialog(codes, button);
+    });
+  }
+  root.classList.add('has-dialogs');
 })();
