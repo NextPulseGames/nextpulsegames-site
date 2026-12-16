@@ -13,15 +13,39 @@ GUIDES = ('pl/poradniki/index.html', 'pl/poradniki/lapanie-jajek/index.html', 'p
 
 EN_GUIDES = ('guides/index.html', 'guides/catching-eggs/index.html', 'guides/mini-games/index.html', 'guides/world-leaderboard/index.html')
 PAIRS = (('index.html', 'pl/index.html'), ('privacy.html', 'pl/privacy.html'), ('bluetooth/index.html', 'pl/bluetooth/index.html'), *zip(EN_GUIDES, GUIDES))
+PAGES = [file for pair in PAIRS for file in pair] + ['404.html']
+GAME_POLICY = 'https://sites.google.com/view/wolf-and-eggs-3d-privacy/'
+APP_STORE = 'https://apps.apple.com/app/id6837368744'
 
 
 class Document(HTMLParser):
     def __init__(self, filename):
         super().__init__()
         self.tags, self.text = [], ''
+        self.privacy_links, self.prose_sections = [], []
+        self.in_footer = self.in_privacy_nav = False
+        self.div_classes = []
         self.feed((ROOT / filename).read_text(encoding='utf-8'))
     def handle_starttag(self, tag, attrs):
-        self.tags.append((tag, dict(attrs)))
+        attrs = dict(attrs)
+        self.tags.append((tag, attrs))
+        if tag == 'footer':
+            self.in_footer = True
+        elif tag == 'nav':
+            self.in_privacy_nav = 'privacy-links' in attrs.get('class', '').split()
+        elif tag == 'a' and self.in_footer and self.in_privacy_nav:
+            self.privacy_links.append(attrs.get('href'))
+        elif tag == 'div':
+            self.div_classes.append(attrs.get('class', '').split())
+        elif tag == 'section' and any('prose' in classes for classes in self.div_classes):
+            self.prose_sections.append(attrs.get('id'))
+    def handle_endtag(self, tag):
+        if tag == 'footer':
+            self.in_footer = False
+        elif tag == 'nav':
+            self.in_privacy_nav = False
+        elif tag == 'div':
+            self.div_classes.pop()
     def handle_data(self, text):
         self.text += text
     def attrs(self, tag, **query):
@@ -55,7 +79,7 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(len(doc.attrs('dialog',id='screenshotLightbox')),1)
             self.assertFalse('08_hero' in (ROOT/file).read_text(encoding='utf-8'))
     def test_local_links_and_assets(self):
-        for file in ['index.html','pl/index.html','privacy.html','pl/privacy.html','404.html','bluetooth/index.html','pl/bluetooth/index.html',*GUIDES,*EN_GUIDES]:
+        for file in PAGES:
             doc = Document(file)
             for tag, attrs in doc.tags:
                 for key in ['href','src']:
@@ -101,8 +125,7 @@ class SiteTests(unittest.TestCase):
             self.assertTrue(Document(file).attrs('a', href='/guides/'))
 
     def test_shared_design_and_internal_anchors(self):
-        files = [file for pair in PAIRS for file in pair] + ['404.html']
-        documents = {'/' + f.removesuffix('index.html'): Document(f) for f in files}
+        documents = {'/' + f.removesuffix('index.html'): Document(f) for f in PAGES}
         ids = {}
         for page, doc in documents.items():
             present = [attrs['id'] for _, attrs in doc.tags if 'id' in attrs]
@@ -122,9 +145,39 @@ class SiteTests(unittest.TestCase):
                 if not href.scheme and not href.netloc and href.fragment:
                     self.assertIn(href.fragment, ids[href.path or page], (page, href))
             if page.endswith('/privacy.html'):
-                self.assertTrue(doc.attrs('a', href='https://sites.google.com/view/wolf-and-eggs-3d-privacy/'))
+                self.assertGreaterEqual(len(doc.attrs('a', href=GAME_POLICY)), 2)
                 self.assertTrue(doc.attrs('a', href='mailto:nextpulsegames@gmail.com'))
                 self.assertTrue({'contact', 'hosting', 'external-links', 'game-privacy'} <= ids[page])
+
+    def test_privacy_links_and_policy(self):
+        for file in PAGES:
+            with self.subTest(file=file):
+                doc = Document(file)
+                pl = file.startswith('pl/')
+                site_policy = '/pl/privacy.html' if pl else '/privacy.html'
+                self.assertCountEqual(doc.privacy_links, [site_policy, GAME_POLICY])
+                if file.endswith('privacy.html'):
+                    self.assertEqual(len(doc.prose_sections), 9)
+                    text = ' '.join(doc.text.split())
+                    for phrase in ('Grzegorz Laskowski', '90 dni' if pl else '90 days',
+                                   '12 miesięcy' if pl else '12 months', 'PayPal', 'Stripe'):
+                        self.assertIn(phrase, text)
+                    for placeholder in ('[[', 'projekt do', 'draft', 'data publikacji', 'publication date'):
+                        self.assertNotIn(placeholder, text.lower())
+
+    def test_universal_app_store_and_polish_review(self):
+        review = 'https://droida.pl/recenzje/wolf-and-eggs-3d/'
+        for file in PAGES:
+            with self.subTest(file=file):
+                doc = Document(file)
+                links = [a.get('href', '') for a in doc.attrs('a')]
+                self.assertEqual(links.count(review), int(file == 'pl/index.html'))
+                self.assertNotIn('navigator.language', doc.text)
+                apple = [url for url in links if urlsplit(url).hostname == 'apps.apple.com']
+                if file not in ('404.html', 'privacy.html', 'pl/privacy.html'):
+                    self.assertTrue(apple)
+                for url in apple:
+                    self.assertEqual(url, APP_STORE)
 
     def test_social_metadata_and_structured_data(self):
         for file in ['index.html','pl/index.html']:

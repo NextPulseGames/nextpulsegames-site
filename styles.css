@@ -15,7 +15,6 @@
 .inner footer{padding-bottom:max(27px,env(safe-area-inset-bottom))}
 .inner .back:hover,.inner .footer-bottom a:hover{color:var(--lime)}
 .inner .brand:hover{color:var(--sky)}
-.inner .footer-bottom a{min-height:40px;display:inline-flex;align-items:center}
 .inner :is(.crumbs a,.prose a:not(.watch)){font-weight:850;color:#00567b}
 .inner :is(.crumbs a,.prose a:not(.watch)):hover{color:var(--ink);text-decoration-thickness:2.5px}
 .page-banner{background:#e5f8ff;position:relative;isolation:isolate}
@@ -103,6 +102,18 @@
 .related img{width:40px;height:40px}
 .related .icon{width:19px;height:19px;margin-left:auto}
 .related a:hover,.related a:focus-visible{color:#005a82;text-decoration:underline}
+.privacy .prose{overflow-wrap:anywhere}
+.privacy .prose :is(p[id],h3[id]){scroll-margin-block:18px}
+.privacy .prose h3{margin-top:24px;font-size:clamp(1.25rem,1.8vw,1.55rem)}
+.privacy .prose h3+p{border-left:4px solid #92d424;padding-left:17px}
+.privacy .prose section+section{padding-top:clamp(24px,2.4vw,36px);border-top:1px solid #d5e7f1}
+.privacy .related a{min-height:46px;font-size:1rem;line-height:1.35;padding:9px 0}
+.privacy .related a span{
+  display:grid;place-items:center;flex:none;width:26px;height:26px;
+  background:#e5f6ff;color:var(--ink);font-size:.875rem;font-weight:900;border-radius:50%
+}
+.privacy .related a:is(:hover,:focus-visible) span{background:var(--lime)}
+.policy-toggle{display:none}
 @media(min-width:901px) and (min-height:580px){
   .related{position:sticky;top:calc(var(--bar) + 32px)}
 }
@@ -129,12 +140,27 @@
   .privacy .related{grid-column:2;grid-row:1}
   .privacy .prose{grid-column:1;grid-row:1}
 }
+@media(min-width:901px) and (max-height:700px){
+  .privacy .related{position:static}
+}
 @media(max-width:900px){
   .reading{grid-template-columns:1fr;max-width:710px;gap:40px}
   .related{border:0;padding:24px 0 0;border-top:2px solid #dcebf5}
   .related a{min-height:50px}
   .privacy .related{grid-row:1;padding-top:0;border-top:0;border-bottom:1px solid #dcebf5}
   .privacy .reading{gap:32px}
+  .privacy .related:has(.policy-toggle){border:0}
+  .privacy .related:has(.policy-toggle) #topics{display:none}
+  .policy-toggle{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    background:var(--cloud);border:1px solid #bdddee;border-radius:16px;
+    width:100%;padding:12px 18px;font-size:1.125rem;font-weight:900
+  }
+  .policy-toggle:after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 5px}
+  .policy-toggle[aria-expanded="true"]:after{transform:rotate(225deg);margin:5px 4px 0}
+  .policy-toggle[aria-expanded="false"]+#policy-index{display:none}
+  .policy-toggle:hover{background:#e2f5ff}
+  #policy-index{padding-block:8px}
   .topics{grid-template-columns:1fr;max-width:700px}
   .topic{grid-template-columns:84px minmax(0,1fr) 20px;gap:20px}
   .topic+.topic{border-top:1px solid #ccdcea}
@@ -184,4 +210,13 @@
 }
 @media(forced-colors:active){
   .related a[aria-current]{text-decoration:underline}
+}
+@media print{
+  .privacy :is(header,footer,.related,.crumbs,.emblem,.watch,.skip){display:none}
+  .privacy #mount,.privacy main .banner-grid,.privacy .reading{display:block;width:100%;padding:0;margin:0;max-width:none}
+  .privacy .symbolic .page-lead h1{min-height:0;max-width:none;font-size:21pt}
+  .privacy .prose{font-size:11pt;line-height:1.36}
+  .privacy .prose p{max-width:none;margin:6pt 0;orphans:2;widows:2}
+  .privacy .prose section+section,.privacy .prose section:first-child{margin-top:14pt;padding:0;border:0}
+  .privacy .prose :is(h2,h3){font-size:14pt;break-after:avoid}
 }

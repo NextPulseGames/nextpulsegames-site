@@ -33,6 +33,20 @@
   wide.addEventListener('change', () => setMenu(false));
 
   root.classList.add('has-menu');
+  // Leave the entire index accessible on small screens without JavaScript.
+  const contents = get('#policy-index');
+  if (contents) {
+    const toggle = document.createElement('button');
+    toggle.className = 'policy-toggle';
+    toggle.type = 'button';
+    toggle.textContent = get('#topics').textContent;
+    toggle.setAttribute('aria-controls', contents.id);
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    contents.before(toggle);
+  }
   // Article translations have dedicated URLs. The section tracking is only for the homepage.
   if (get('.hero')) {
     const language = get('#lang');
@@ -61,7 +75,8 @@
         if (item.hash === '#' + id) item.setAttribute('aria-current', 'location');
         else item.removeAttribute('aria-current');
       }
-      language.href = alternate + (id ? '#' + id : '');
+      // The press review has no matching section on the English page.
+      language.href = alternate + (id && id !== 'recenzja' ? '#' + id : '');
     }
     window.addEventListener('scroll', refresh, {passive: true});
     window.addEventListener('resize', refresh);
@@ -141,7 +156,7 @@
     });
   }
 
-  // Reuse the storefront and support destinations from the page, including the regional App Store URL.
+  // Reuse the same store and support destinations as the page links.
   for (const button of all('[data-qr]')) {
     button.addEventListener('click', () => {
       const app = button.dataset.qr === 'app';

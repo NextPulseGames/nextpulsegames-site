@@ -4,7 +4,7 @@ Independent one-person game studio focusing on family-friendly, ad-free mobile g
 ## Main Project: Wolf And Eggs 3D
 - Platforms: Android (Google Play), iPhone and iPad (App Store)
 - Google Play: https://play.google.com/store/apps/details?id=com.nextpulsegames.wolfandeggs3d
-- App Store: https://apps.apple.com/us/app/wolf-and-eggs-3d/id6837368744 (Poland: https://apps.apple.com/pl/app/wolf-and-eggs-3d/id6837368744; available in all EU countries since December 2026)
+- App Store: https://apps.apple.com/app/id6837368744 (available in all EU countries since December 2026)
 - Business Model: 100% Free, Zero Ads, No Pay-to-Win.
 - Gameplay: 3D arcade egg-catching adventure, local multiplayer (Bluetooth or Wi-Fi on Android, Wi-Fi on iPhone and iPad), runner stages, built-in mini-games (Checkers, Memory).
 - Support options: BuyCoffee (PLN/BLIK), Ko-fi (Global), Cuplink.
