@@ -12,10 +12,12 @@ DOMAIN = 'https://nextpulsegames.com'
 GUIDES = ('pl/poradniki/index.html', 'pl/poradniki/lapanie-jajek/index.html', 'pl/poradniki/minigry/index.html', 'pl/poradniki/ranking-swiatowy/index.html')
 
 EN_GUIDES = ('guides/index.html', 'guides/catching-eggs/index.html', 'guides/mini-games/index.html', 'guides/world-leaderboard/index.html')
-PAIRS = (('index.html', 'pl/index.html'), ('privacy.html', 'pl/privacy.html'), ('bluetooth/index.html', 'pl/bluetooth/index.html'), *zip(EN_GUIDES, GUIDES))
+FAMILY = ('family-game-no-ads/index.html', 'pl/gra-rodzinna-bez-reklam/index.html')
+PAIRS = (FAMILY, ('index.html', 'pl/index.html'), ('privacy.html', 'pl/privacy.html'), ('bluetooth/index.html', 'pl/bluetooth/index.html'), *zip(EN_GUIDES, GUIDES))
 PAGES = [file for pair in PAIRS for file in pair] + ['404.html']
 GAME_POLICY = 'https://sites.google.com/view/wolf-and-eggs-3d-privacy/'
 APP_STORE = 'https://apps.apple.com/app/id6837368744'
+PL_APP_STORE = 'https://apps.apple.com/pl/app/wolf-and-eggs-3d/id6837368744'
 
 
 class Document(HTMLParser):
@@ -124,6 +126,22 @@ class SiteTests(unittest.TestCase):
             self.assertTrue(en_hub.attrs('a', href='/' + file.removesuffix('index.html')))
             self.assertTrue(Document(file).attrs('a', href='/guides/'))
 
+    def test_family_landing_content(self):
+        for file in FAMILY:
+            pl = file.startswith('pl/')
+            home = 'pl/index.html' if pl else 'index.html'
+            hub = GUIDES[0] if pl else EN_GUIDES[0]
+            landing = '/' + file.removesuffix('index.html')
+            doc = Document(file)
+            self.assertTrue(Document(home).attrs('a', href=landing))
+            self.assertTrue(Document(hub).attrs('a', href=landing))
+            self.assertTrue(doc.attrs('a', href='/pl/bluetooth/' if pl else '/bluetooth/'))
+            self.assertTrue(doc.attrs('a', href='https://play.google.com/store/apps/details?id=com.nextpulsegames.wolfandeggs3d'))
+            self.assertEqual(len(doc.attrs('meta', name='description')), 1)
+            self.assertEqual(len(doc.attrs('details')), 4)
+            self.assertEqual(len(doc.attrs('a', href=PL_APP_STORE if pl else APP_STORE)), 1)
+            self.assertFalse(doc.attrs('meta', name='keywords'))
+
     def test_shared_design_and_internal_anchors(self):
         documents = {'/' + f.removesuffix('index.html'): Document(f) for f in PAGES}
         ids = {}
@@ -177,7 +195,7 @@ class SiteTests(unittest.TestCase):
                 if file not in ('404.html', 'privacy.html', 'pl/privacy.html'):
                     self.assertTrue(apple)
                 for url in apple:
-                    self.assertEqual(url, APP_STORE)
+                    self.assertEqual(url, PL_APP_STORE if file == FAMILY[1] else APP_STORE)
 
     def test_social_metadata_and_structured_data(self):
         for file in ['index.html','pl/index.html']:
