@@ -169,7 +169,9 @@
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
         const img = document.createElement('img');
-        img.src = '/assets/qr/' + source.dataset.code + '.png';
+        const code = source.dataset.code;
+        const imageCode = code === 'app-store' && !pl ? 'app-store-en' : code;
+        img.src = '/assets/qr/' + imageCode + '.png' + (code === 'app-store' ? '?v=20261223c' : '');
         img.width = img.height = 380;
         img.alt = '';
         link.append(img, source.dataset.caption);
