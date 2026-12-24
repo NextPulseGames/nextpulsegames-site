@@ -323,3 +323,7 @@ dialog::backdrop{background:#010a22d9}
   .hero h1 span,.hero h1 b,.hero h1 em{-webkit-text-stroke:0;text-shadow:none}
   button,.store,.support-links a,.watch{border:1px solid ButtonText}
 }
+
+/* Compact platform link in the existing hero copy. */
+.hero .tv-link{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
+.hero .tv-link:is(:hover,:focus-visible){color:#005a82}
