@@ -327,3 +327,11 @@ dialog::backdrop{background:#010a22d9}
 /* Compact platform link in the existing hero copy. */
 .hero .tv-link{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
 .hero .tv-link:is(:hover,:focus-visible){color:#005a82}
+
+/* Other devices: a separate, readable strip below the hero and trust row. */
+.platform-strip{background:#e8f7ff;color:var(--ink);border-bottom:1px solid #c9dce9}
+.platform-strip .wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 16px;padding:18px 0}
+.platform-strip p{margin:0;font:700 clamp(16px,1.3vw,20px)/1.35 Display,sans-serif;text-align:center}
+.platform-strip a{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #9fc5df;border-radius:12px;padding:10px 16px;background:#fff;color:var(--ink);font:700 16px/1.35 Body,sans-serif;text-decoration:none;min-height:44px;text-align:center}
+.platform-strip a:is(:hover,:focus-visible){background:#d7efff;border-color:#376c98;text-decoration:underline}
+@media(max-width:550px){.platform-strip .wrap{gap:9px;padding:16px 0}.platform-strip p{flex-basis:100%}.platform-strip a{font-size:14px;padding:9px 12px;max-width:100%}}
