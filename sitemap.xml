@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://nextpulsegames.com/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -14,7 +14,7 @@
   </url>
   <url>
     <loc>https://nextpulsegames.com/pl/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://nextpulsegames.com/pl/privacy.html</loc>
@@ -30,11 +30,11 @@
   </url>
   <url>
     <loc>https://nextpulsegames.com/pl/poradniki/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://nextpulsegames.com/pl/poradniki/lapanie-jajek/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://nextpulsegames.com/pl/poradniki/minigry/</loc>
@@ -46,11 +46,11 @@
   </url>
   <url>
     <loc>https://nextpulsegames.com/guides/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://nextpulsegames.com/guides/catching-eggs/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://nextpulsegames.com/guides/mini-games/</loc>
@@ -62,10 +62,18 @@
   </url>
   <url>
     <loc>https://nextpulsegames.com/pl/gra-rodzinna-bez-reklam/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
   </url>
   <url>
     <loc>https://nextpulsegames.com/family-game-no-ads/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://nextpulsegames.com/guides/android-tv/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://nextpulsegames.com/pl/poradniki/android-tv/</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>
