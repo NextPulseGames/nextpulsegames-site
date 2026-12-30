@@ -63,6 +63,7 @@ header{height:var(--bar);position:fixed;inset:0 0 auto;z-index:10}
 .watch:hover,.coffee:hover{background:#d0ff71}
 .trust{background:var(--ink)}
 .trust .wrap{display:grid;grid-template-columns:1fr 1.18fr 1.1fr 1.22fr;min-height:110px;align-items:center;padding:22px 0}
+.trust.trust--three .wrap{grid-template-columns:repeat(3,1fr)}
 .trust .wrap>div,.trust a>div{display:flex;align-items:center;justify-content:center;gap:15px;font:600 clamp(17px,1.33vw,24px)/1.17 Display,sans-serif}
 .trust .wrap>div:first-child{justify-content:flex-start}
 .trust .wrap>*+*{border-left:1px solid #ffffff30}
@@ -176,6 +177,8 @@ dialog::backdrop{background:#010a22d9}
 .hero .wrap{width:93%}.hero p{font-size:16px}
 .hero .qr-open{width:44px}
 .trust .wrap{grid-template-columns:repeat(2,1fr);gap:22px 10px;padding-block:26px}
+.trust.trust--three .wrap{grid-template-columns:repeat(2,1fr)}
+.trust.trust--three .wrap>div:last-child{grid-column:1/-1;justify-content:center}
 .trust .wrap>div,.trust a>div,.trust .wrap>div:first-child{justify-content:flex-start;font-size:17px}
 .trust .wrap>*+*{border:0}
 .game,.guide,.studio,.support{grid-template-columns:1fr;gap:26px}
@@ -235,6 +238,7 @@ dialog::backdrop{background:#010a22d9}
 .game,.studio,.guide{gap:21px}
 .screen{border-radius:16px}
 .trust .wrap{grid-template-columns:.94fr 1.06fr;gap:15px 7px;padding-block:21px;width:92%}
+.trust.trust--three .wrap{grid-template-columns:.94fr 1.06fr}
 .trust .wrap>div,.trust a>div,.trust .wrap>div:first-child{font-size:14.5px;gap:7px}
 .trust small{font-size:11.5px}
 .trust .icon{width:27px}
